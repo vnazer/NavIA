@@ -32,7 +32,8 @@ import { MenuRapido } from "@/components/MenuRapido";
 import { useTacticaStore } from "@/features/regata/store/useTacticaStore";
 import { useColorPorTema } from "@/lib/tema/colores";
 import { useTema, useColores } from "@/lib/tema";
-import { decir } from "@/lib/voz/servicio";
+import { decir, useVozStore } from "@/lib/voz/servicio";
+import { useModoBolsa } from "@/features/regata/hooks/useModoBolsa";
 import { NavIACopilotCard } from "@/features/regata/components/NavIACopilotCard";
 import { MOBOverlay } from "@/features/seguridad/components/MOBOverlay";
 import { PanelSeguridadBotones } from "@/features/seguridad/components/PanelSeguridadBotones";
@@ -134,7 +135,21 @@ export default function PantallaRegata() {
     }
   }, [rendimiento, vientoActual, ultimoPunto, trackingActivo, procesarTelemetria, enFoco, esIlca]);
 
+  // Bolsa estanca: roladas y velocidad por voz (no depende del foco: con el
+  // iPhone guardado da igual qué pantalla quedó arriba).
+  const modoBolsa = useVozStore((s) => s.modoBolsa);
+  const roladas = useModoBolsa({
+    activo: trackingActivo,
+    ultimoPunto,
+    twdPronostico: vientoActual?.direccionGrados ?? null,
+  });
+
   const handleIniciar = useCallback(() => {
+    if (modoBolsa) {
+      // Dentro de la bolsa los toques son involuntarios: se bloquea la pantalla.
+      setScreenLockActivo(true);
+      decir("Regata iniciada. Pantalla bloqueada. Te aviso las roladas por voz.");
+    }
     iniciarSesion({
       nombre: `Regata ${new Date().toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" })}`,
       barcoId: barco.id,
@@ -142,7 +157,7 @@ export default function PantallaRegata() {
       vientoSnapshot: vientoActual,
       boyasSnapshot: boyasGlobales,
     });
-  }, [iniciarSesion, barco.id, spot.id, vientoActual, boyasGlobales]);
+  }, [iniciarSesion, barco.id, spot.id, vientoActual, boyasGlobales, modoBolsa]);
 
   const handleFinalizar = useCallback(() => {
     const titulo = "¿Finalizar regata?";
@@ -369,6 +384,27 @@ export default function PantallaRegata() {
                 </View>
               </View>
             )}
+          </View>
+        )}
+
+        {/* Bolsa estanca: estado de las roladas medidas en el agua */}
+        {trackingActivo && modoBolsa && (
+          <View className="rounded-xl bg-white dark:bg-slate-800 p-4 shadow-sm">
+            <Text className="text-xs uppercase text-slate-500 dark:text-slate-400">
+              Bolsa estanca · roladas por voz
+            </Text>
+            <Text className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">
+              {roladas?.borneo != null
+                ? `${roladas.borneo > 0 ? "+" : ""}${Math.round(roladas.borneo)}° ${roladas.borneo >= 0 ? "a favor" : "en contra"}`
+                : roladas?.rumbo === "cenida"
+                  ? "Estabilizando rumbo…"
+                  : "Solo mide en ceñida"}
+            </Text>
+            <Text className="mt-1 text-xs text-slate-600 dark:text-slate-300">
+              {roladas?.amura ? `Amura ${roladas.amura} · ` : ""}
+              {roladas?.viradas ?? 0} viradas · referencia{" "}
+              {roladas?.twdReferencia != null ? `${Math.round(roladas.twdReferencia)}°` : "—"}
+            </Text>
           </View>
         )}
 

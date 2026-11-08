@@ -3,7 +3,7 @@
 import { View, Text, Pressable, Switch, ScrollView, TextInput } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
-import { ChevronLeft, Volume2, Moon, Plus, Trash2, ShieldAlert } from "lucide-react-native";
+import { ChevronLeft, Volume2, Moon, Plus, Trash2, ShieldAlert, Waves } from "lucide-react-native";
 import { useVozStore, desbloquearVoz, decir } from "@/lib/voz/servicio";
 import { useTemaStore } from "@/lib/tema/store";
 import { MenuRapido } from "@/components/MenuRapido";
@@ -47,6 +47,8 @@ export default function PantallaConfiguracion() {
   const router = useRouter();
   const vozActiva = useVozStore((s) => s.activo);
   const setVozActiva = useVozStore((s) => s.setActivo);
+  const modoBolsa = useVozStore((s) => s.modoBolsa);
+  const setModoBolsa = useVozStore((s) => s.setModoBolsa);
   const oscuro = useTemaStore((s) => s.oscuro);
   const toggleOscuro = useTemaStore((s) => s.toggleOscuro);
 
@@ -90,6 +92,21 @@ export default function PantallaConfiguracion() {
               desbloquearVoz();
               // Test inmediato para confirmar que funciona en este navegador
               setTimeout(() => decir("Voz activada"), 50);
+            }
+          }}
+        />
+
+        <FilaConfig
+          icono={<Waves size={18} color="#0a4d7a" />}
+          titulo="iPhone en bolsa estanca"
+          descripcion="Voz fuerte y pausada, roladas medidas en ceñida, velocidad cada minuto y aviso de 30 s. Al iniciar la regata la pantalla se bloquea."
+          valor={modoBolsa}
+          onToggle={() => {
+            const nuevo = !modoBolsa;
+            setModoBolsa(nuevo);
+            if (nuevo) {
+              desbloquearVoz();
+              setTimeout(() => decir("Modo bolsa estanca activado."), 50);
             }
           }}
         />

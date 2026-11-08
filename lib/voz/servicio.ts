@@ -10,6 +10,9 @@ import { Audio, InterruptionModeIOS, InterruptionModeAndroid } from "expo-av";
 type ConfigVoz = {
   activo: boolean;
   setActivo: (v: boolean) => void;
+  /** iPhone en bolsa estanca: voz al máximo y más pausada, roladas y velocidad por voz. */
+  modoBolsa: boolean;
+  setModoBolsa: (v: boolean) => void;
 };
 
 export const useVozStore = create<ConfigVoz>()(
@@ -17,6 +20,8 @@ export const useVozStore = create<ConfigVoz>()(
     (set) => ({
       activo: true,
       setActivo: (v) => set({ activo: v }),
+      modoBolsa: false,
+      setModoBolsa: (v) => set(v ? { modoBolsa: true, activo: true } : { modoBolsa: false }),
     }),
     {
       name: "navia-voz",
@@ -27,6 +32,15 @@ export const useVozStore = create<ConfigVoz>()(
 
 function vozActiva(): boolean {
   return useVozStore.getState().activo;
+}
+
+export function modoBolsaActivo(): boolean {
+  return useVozStore.getState().modoBolsa;
+}
+
+/** Dentro de la bolsa y con viento la voz debe ir fuerte y algo más lenta. */
+function ritmoVoz(): { rate: number; volume: number } {
+  return modoBolsaActivo() ? { rate: 0.95, volume: 1 } : { rate: 1.1, volume: 1 };
 }
 
 let webDesbloqueada = false;
@@ -132,7 +146,7 @@ function decirNativo(texto: string, prioridad: boolean): void {
     Speech.speak(texto, {
       language: idiomaNativo,
       voice: vozNativa,
-      rate: 1.1,
+      ...ritmoVoz(),
       onDone: liberar,
       onStopped: liberar,
       onError: liberar,
@@ -147,7 +161,9 @@ function decirWeb(texto: string, prioridad: boolean): void {
   window.speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(texto);
   u.lang = "es-419";
-  u.rate = 1.1;
+  const ritmo = ritmoVoz();
+  u.rate = ritmo.rate;
+  u.volume = ritmo.volume;
   if (prioridad) {
     const liberar = marcarPrioridad(texto);
     u.onend = liberar;
@@ -213,6 +229,11 @@ export function anunciarMinuto(minutosRestantes: number): void {
   else if (minutosRestantes === 1) decir("1 minuto.", PRIORITARIO);
 }
 
+/** Aviso de 30 segundos antes de la salida (solo en modo bolsa estanca). */
+export function anunciarTreintaSegundos(): void {
+  if (modoBolsaActivo()) decir("30 segundos.", PRIORITARIO);
+}
+
 export function anunciarCountdownFinal(segundos: number): void {
   if (segundos >= 1 && segundos <= 10) {
     decir(String(segundos), PRIORITARIO);
@@ -237,4 +258,17 @@ export function anunciarEnLayline(lado: "estribor" | "babor"): void {
 
 export function anunciarShift(tendencia: "veer" | "back", grados: number): void {
   decir(`${tendencia} de ${Math.abs(Math.round(grados))} grados.`);
+}
+
+// Modo bolsa estanca ------------------------------------------------------------
+
+export function anunciarRolada(tipo: "enContra" | "aFavor", grados: number): void {
+  if (tipo === "enContra") decir(`Rolada en contra, ${grados} grados. Vira.`);
+  else decir(`Rolada a favor, ${grados} grados. Sigue en este bordo.`);
+}
+
+/** "5 coma 2 nudos": se entiende mejor que "5.2" con viento. */
+export function anunciarVelocidad(sogKts: number): void {
+  const [entero, decimal] = sogKts.toFixed(1).split(".");
+  decir(decimal === "0" ? `${entero} nudos.` : `${entero} coma ${decimal} nudos.`);
 }

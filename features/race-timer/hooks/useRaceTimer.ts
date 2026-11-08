@@ -11,6 +11,7 @@ import {
   anunciarMinuto,
   anunciarCountdownFinal,
   anunciarStart,
+  anunciarTreintaSegundos,
 } from "@/lib/voz/servicio";
 
 export type FaseRegata =
@@ -112,6 +113,12 @@ export function useAnunciosRaceTimer(): void {
           anunciarMinuto(min);
           vibrar("minuto");
         }
+      }
+
+      // 30 segundos (solo modo bolsa estanca; el anuncio decide)
+      if (seg === 30 && !segundosAnunciados.has(30)) {
+        segundosAnunciados.add(30);
+        anunciarTreintaSegundos();
       }
 
       // Cuenta regresiva final: 10 → 1
