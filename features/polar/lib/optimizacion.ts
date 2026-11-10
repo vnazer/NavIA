@@ -5,6 +5,9 @@ import type { Barco, OptimosPolar } from "../types";
 import { calcularOptimos } from "./calculos";
 import { relaciones } from "./estimarPolar";
 
+/** Un decimal con coma (6,4). */
+const dec = (n: number | null | undefined) => (n ?? 0).toFixed(1).replace(".", ",");
+
 /** Lo que el copiloto necesita saber del barco para dar consejos útiles. */
 export type PerfilBarco = {
   nombre: string;
@@ -87,15 +90,15 @@ export function objetivosDia(barco: Barco, tws: number, olasMt: number | null = 
 
   // Ángulos
   consejos.push(
-    `Ceñida a ${Math.round(optimos.twaOptimoCenida)}° del viento real a ${optimos.bspCenida.toFixed(1)} kt (VMG ${optimos.vmgCenida.toFixed(1)}).`,
+    `Ceñida a ${Math.round(optimos.twaOptimoCenida)}° del viento real a ${dec(optimos.bspCenida)} kt (VMG ${dec(optimos.vmgCenida)}).`,
   );
   if (perfil.portante === "asimetrico" || planeando) {
     consejos.push(
-      `En popa no vayas a favor: trasluchada en ángulos a ~${Math.round(optimos.twaOptimoEmpopada)}° (${optimos.bspEmpopada.toFixed(1)} kt).`,
+      `En popa no vayas a favor: trasluchada en ángulos a ~${Math.round(optimos.twaOptimoEmpopada)}° (${dec(optimos.bspEmpopada)} kt).`,
     );
   } else {
     consejos.push(
-      `Empopada óptima a ${Math.round(optimos.twaOptimoEmpopada)}° (${optimos.bspEmpopada.toFixed(1)} kt).`,
+      `Empopada óptima a ${Math.round(optimos.twaOptimoEmpopada)}° (${dec(optimos.bspEmpopada)} kt).`,
     );
   }
 
@@ -139,7 +142,7 @@ export function objetivosDia(barco: Barco, tws: number, olasMt: number | null = 
   }
   if (perdidaOla >= 0.04) {
     consejos.push(
-      `Ola de ${olasMt?.toFixed(1)} m: en ceñida abre 2–4° y espera ~${Math.round(perdidaOla * 100)} % menos de velocidad.`,
+      `Ola de ${dec(olasMt)} m: en ceñida abre 2–4° y espera ~${Math.round(perdidaOla * 100)} % menos de velocidad.`,
     );
   }
 
