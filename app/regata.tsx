@@ -18,6 +18,8 @@ import {
 import { SPOTS } from "@/features/spots/data/spots";
 import { useSpotStore } from "@/features/spots/store/useSpotStore";
 import { useBarcoStore } from "@/features/polar/store/useBarcoStore";
+import { perfilBarco } from "@/features/polar/lib/optimizacion";
+import { calcularOptimos } from "@/features/polar/lib/calculos";
 import { useRegataStore } from "@/features/regata/store/useRegataStore";
 import { useTrackingGPS } from "@/features/regata/hooks/useTrackingGPS";
 import { usePronosticoViento } from "@/features/wind/hooks/usePronosticoViento";
@@ -121,7 +123,7 @@ export default function PantallaRegata() {
   // Procesar Telemetría con NavIA Copilot (solo si esta pantalla está en foco,
   // para no procesar/anunciar doble cuando /tactica está montada encima)
   const procesarTelemetria = useCopilotoStore((s) => s.procesarTelemetria);
-  const esIlca = barco.id.startsWith("ilca");
+  const perfil = useMemo(() => perfilBarco(barco), [barco]);
   useEffect(() => {
     if (enFoco && trackingActivo && vientoActual) {
       procesarTelemetria({
@@ -130,18 +132,24 @@ export default function PantallaRegata() {
         twd: vientoActual.direccionGrados,
         olasMt: vientoActual.olaMt ?? null, // ola real del pronóstico (si existe)
         cog: ultimoPunto?.cogGrados ?? null,
-        esIlca,
+        perfil,
       });
     }
-  }, [rendimiento, vientoActual, ultimoPunto, trackingActivo, procesarTelemetria, enFoco, esIlca]);
+  }, [rendimiento, vientoActual, ultimoPunto, trackingActivo, procesarTelemetria, enFoco, perfil]);
 
   // Bolsa estanca: roladas y velocidad por voz (no depende del foco: con el
   // iPhone guardado da igual qué pantalla quedó arriba).
   const modoBolsa = useVozStore((s) => s.modoBolsa);
+  const twsBarco = vientoActual?.velocidadNudos ?? null;
+  const anguloCenidaBarco = useMemo(
+    () => (twsBarco != null ? calcularOptimos(barco.polar, twsBarco).twaOptimoCenida : null),
+    [barco.polar, twsBarco],
+  );
   const roladas = useModoBolsa({
     activo: trackingActivo,
     ultimoPunto,
     twdPronostico: vientoActual?.direccionGrados ?? null,
+    anguloCenida: anguloCenidaBarco,
   });
 
   const handleIniciar = useCallback(() => {

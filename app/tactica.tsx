@@ -23,6 +23,7 @@ import { BOYA_META } from "@/features/boyas/types";
 import { MenuRapido } from "@/components/MenuRapido";
 import { useTema, useColores } from "@/lib/tema";
 import { useBarcoStore } from "@/features/polar/store/useBarcoStore";
+import { perfilBarco } from "@/features/polar/lib/optimizacion";
 import { calcularRendimiento } from "@/features/regata/lib/calculosNavegacion";
 import { useCopilotoStore } from "@/features/regata/store/useCopilotoStore";
 import { NavIACopilotCard } from "@/features/regata/components/NavIACopilotCard";
@@ -98,7 +99,7 @@ export default function PantallaTactica() {
 
   const procesarTelemetria = useCopilotoStore((s) => s.procesarTelemetria);
   const trackingActivo = haySesion;
-  const esIlca = barco.id.startsWith("ilca");
+  const perfil = useMemo(() => perfilBarco(barco), [barco]);
   // Ola: dato real del pronóstico (si no hay, la regla de olas no se aplica)
   const olasMt = vientoActual?.olaMt ?? null;
 
@@ -110,10 +111,10 @@ export default function PantallaTactica() {
         twd: vientoGrados,
         olasMt,
         cog: ultimoPunto?.cogGrados ?? null,
-        esIlca,
+        perfil,
       });
     }
-  }, [rendimiento, vientoKts, vientoGrados, ultimoPunto, trackingActivo, procesarTelemetria, enFoco, olasMt, esIlca]);
+  }, [rendimiento, vientoKts, vientoGrados, ultimoPunto, trackingActivo, procesarTelemetria, enFoco, olasMt, perfil]);
 
   // Segundos al start (positivo = falta; negativo = ya pasó)
   const segundosAlStart = timerActivo ? Math.max(0, tiempoRestanteMs / 1000) : 0;

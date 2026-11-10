@@ -1,4 +1,5 @@
 import type { Rendimiento } from "../types";
+import type { PerfilBarco } from "@/features/polar/lib/optimizacion";
 
 export interface AIResponse {
   consejoTactico: string;
@@ -14,9 +15,9 @@ export interface AIResponse {
  *
  * @param olasMt  Ola del pronóstico (m). null = sin dato → no se aplica la regla de olas.
  * @param cog     COG en grados; null si el GPS no tiene rumbo válido.
- * @param esIlca  true para ILCA (vela única, sin tripulación): los consejos de
- *                trimado usan vang/cunningham/outhaul/escota/banda en vez de
- *                rizo, foque, spinnaker o tripulación.
+ * @param perfil  Perfil del barco elegido: umbrales de rizo y viento extremo,
+ *                y consejos según vela única, dinghy, spi/gennaker o crucero.
+ *                (Un boolean se acepta por compatibilidad: true = ILCA.)
  */
 export function evaluarHeuristicaLocal(
   rendimiento: Rendimiento | null,
@@ -24,8 +25,23 @@ export function evaluarHeuristicaLocal(
   twd: number,
   olasMt: number | null = null,
   cog: number | null = null,
-  esIlca: boolean = false,
+  perfil: PerfilBarco | boolean = false,
 ): AIResponse {
+  const p: PerfilBarco =
+    typeof perfil === "boolean"
+      ? {
+          nombre: perfil ? "ILCA" : "barco",
+          unaVela: perfil,
+          dinghy: perfil,
+          tripulantes: perfil ? 1 : 6,
+          trapecio: false,
+          portante: perfil ? "ninguno" : "spi-simetrico",
+          planea: perfil,
+          rizoKt: perfil ? 16 : 18,
+          extremoKt: 22,
+        }
+      : perfil;
+  const esIlca = p.unaVela;
   // Caso sin rendimiento/GPS activo (sin voz: no tiene sentido repetirlo)
   if (!rendimiento) {
     return {
@@ -38,23 +54,44 @@ export function evaluarHeuristicaLocal(
 
   const { porcentajePolar, twa, bspActual, bspEsperado, headingToWaypoint, distanciaToWaypoint } = rendimiento;
   
-  // 1. Alertas de Seguridad Extremas
-  if (tws >= 22) {
+  // 1. Alertas de Seguridad Extremas (umbral según el barco)
+  if (tws >= p.extremoKt) {
     if (esIlca) {
       return {
         consejoTactico: `Viento extremo de ${Math.round(tws)} kt. Despotencia la vela y prioriza el control.`,
-        ajustePolar: "Trim: Cunningham y vang a fondo, outhaul firme. Banda al máximo y fila escota en las rachas.",
+        ajustePolar: `Trim: Cunningham y vang a fondo, outhaul firme. Banda al máximo y fila escota en las rachas (${p.nombre}).`,
         mensajeVoz: `Alerta: rachas fuertes de ${Math.round(tws)} nudos. Cunningham y vang a fondo, banda al máximo.`,
         nivelAlerta: "urgente",
         alertaSeguridad: "Condición extrema: viento fuerte y riesgo de volcar.",
       };
     }
+    if (p.dinghy) {
+      return {
+        consejoTactico: `Viento extremo de ${Math.round(tws)} kt para un ${p.nombre}. Despotencia todo y considera volver.`,
+        ajustePolar: p.trapecio
+          ? "Trim: Cunningham y vang a fondo, foque abierto y trapecio bajo; arría el spi."
+          : "Trim: Cunningham y vang a fondo, banda al máximo y fila escota en las rachas.",
+        mensajeVoz: `Alerta: ${Math.round(tws)} nudos, fuera del rango del ${p.nombre}. Despotencia todo.`,
+        nivelAlerta: "urgente",
+        alertaSeguridad: "Condición extrema: viento fuerte y riesgo de volcar.",
+      };
+    }
     return {
-      consejoTactico: `Viento extremo de ${Math.round(tws)} kt. Considera achicar vela inmediatamente.`,
-      ajustePolar: "Trim: Toma el primer rizo en la mayor y cambia a foque chico.",
-      mensajeVoz: `Alerta: rachas fuertes de ${Math.round(tws)} nudos. Alista rizo en la mayor.`,
+      consejoTactico: `Viento extremo de ${Math.round(tws)} kt para el ${p.nombre}. Achica vela de inmediato.`,
+      ajustePolar: "Trim: Segundo rizo en la mayor y foque de capa o tormentín.",
+      mensajeVoz: `Alerta: rachas de ${Math.round(tws)} nudos. Segundo rizo y foque chico.`,
       nivelAlerta: "urgente",
       alertaSeguridad: "Condición extrema: viento fuerte y riesgo de escorada excesiva.",
+    };
+  }
+
+  // 1b. Viento de rizo según el barco (sin llegar al extremo)
+  if (tws >= p.rizoKt && !p.dinghy) {
+    return {
+      consejoTactico: `${Math.round(tws)} kt: viento de rizo para el ${p.nombre}. Primer rizo y foque más chico.`,
+      ajustePolar: "Trim: Carro abajo, mayor plana y twist abierto; tripulación a la banda.",
+      mensajeVoz: `${Math.round(tws)} nudos. Viento de rizo: toma el primer rizo.`,
+      nivelAlerta: "alerta",
     };
   }
 
@@ -160,7 +197,11 @@ export function evaluarHeuristicaLocal(
       consejoTactico: `Rumbo portante (popa/a un largo). Evita navegar excesivamente aproado al viento de popa.`,
       ajustePolar: esIlca
         ? "Trim: Suelta cunningham, outhaul medio y vang suave; trabaja las olas con el timón y la escota."
-        : "Trim: Suelta retenida, fila escotas y estabiliza el spinnaker/gennaker.",
+        : p.portante === "asimetrico"
+          ? "Trim: Gennaker con la escota al límite del flameo; trasluchada en ángulos, no a popa cerrada."
+          : p.portante === "spi-simetrico"
+            ? "Trim: Tangón perpendicular al aparente, retenida floja y escota al borde del flameo."
+            : "Trim: Fila la escota hasta que la vela quede atravesada y baja el vang.",
       mensajeVoz: "Rumbo portante. Optimiza VMG en la bajada.",
       nivelAlerta: "info",
     };

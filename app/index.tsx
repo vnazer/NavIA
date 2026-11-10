@@ -24,9 +24,12 @@ import { TarjetaCondicionActual } from "@/features/wind/components/TarjetaCondic
 import { TarjetaAtmosfera } from "@/features/wind/components/TarjetaAtmosfera";
 import { ListaPronostico } from "@/features/wind/components/ListaPronostico";
 import { CardPerformance } from "@/features/polar/components/CardPerformance";
+import { ImagenBarco } from "@/features/barcos/components/ImagenBarco";
+import { useBarcoStore } from "@/features/polar/store/useBarcoStore";
 
 export default function PantallaPrincipal() {
   const colorSettings = useColorPorTema("#334155", "#e2e8f0");
+  const barco = useBarcoStore((s) => s.getBarcoActual());
   // Derivar el spot actual desde primitivos del store para evitar loops
   // de re-render (un selector que devuelve {...spread} causa Maximum
   // update depth exceeded porque Zustand compara por Object.is).
@@ -89,6 +92,23 @@ export default function PantallaPrincipal() {
                   {spot.club && (
                     <Text className="text-xs text-slate-500 dark:text-slate-400">{spot.club}</Text>
                   )}
+                </View>
+              </View>
+              <Text className="text-sm text-mar-500">Cambiar</Text>
+            </Pressable>
+          </Link>
+
+          <Link href={"/barcos" as never} asChild>
+            <Pressable className="flex-row items-center justify-between rounded-xl bg-white dark:bg-slate-800 p-3 shadow-sm">
+              <View className="flex-1 flex-row items-center gap-3">
+                <ImagenBarco barco={barco} ancho={64} alto={44} />
+                <View className="flex-1">
+                  <Text className="text-base font-semibold text-slate-900 dark:text-white" numberOfLines={1}>
+                    {barco.nombre}
+                  </Text>
+                  <Text className="text-xs text-slate-500 dark:text-slate-400" numberOfLines={1}>
+                    Mi barco · {barco.clase}
+                  </Text>
                 </View>
               </View>
               <Text className="text-sm text-mar-500">Cambiar</Text>

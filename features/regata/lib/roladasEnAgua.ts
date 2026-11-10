@@ -68,8 +68,16 @@ export class DetectorRoladas {
     viradas: 0,
   };
 
-  constructor(umbral = 6) {
+  private cenidaMedida = false;
+
+  constructor(umbral = 6, anguloCenida = 42) {
     this.umbral = umbral;
+    this.anguloCenida = anguloCenida;
+  }
+
+  /** Ángulo de ceñida del barco (de su polar) mientras no se haya medido con dos bordos. */
+  usarAnguloCenida(grados: number): void {
+    if (!this.cenidaMedida && grados >= 25 && grados <= 60) this.anguloCenida = grados;
   }
 
   get actual(): EstadoRoladas {
@@ -144,6 +152,7 @@ export class DetectorRoladas {
     const medio = Math.abs(diferencia(e.cog, b.cog)) / 2;
     if (twd == null || medio < 30 || medio > 60) return;
     this.anguloCenida = medio;
+    this.cenidaMedida = true;
     this.fijarReferencia(twd);
   }
 

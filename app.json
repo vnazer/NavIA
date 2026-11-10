@@ -47,6 +47,13 @@
           "locationAlwaysAndWhenInUsePermission": "NavIA usa tu ubicación en segundo plano para registrar el track GPS completo durante la regata.",
           "isIosBackgroundLocationEnabled": true
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "NavIA usa tus fotos para mostrar la imagen de tu barco.",
+          "cameraPermission": "NavIA usa la cámara para fotografiar tu barco."
+        }
       ]
     ],
     "experiments": {

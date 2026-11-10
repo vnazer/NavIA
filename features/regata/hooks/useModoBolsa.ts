@@ -19,9 +19,11 @@ type Opciones = {
   ultimoPunto: PuntoTrack | null;
   /** Dirección del viento del pronóstico: referencia inicial de las roladas. */
   twdPronostico: number | null;
+  /** Ángulo óptimo de ceñida del barco elegido (de su polar). */
+  anguloCenida?: number | null;
 };
 
-export function useModoBolsa({ activo, ultimoPunto, twdPronostico }: Opciones): EstadoRoladas | null {
+export function useModoBolsa({ activo, ultimoPunto, twdPronostico, anguloCenida }: Opciones): EstadoRoladas | null {
   const modoBolsa = useVozStore((s) => s.modoBolsa);
   const detector = useRef<DetectorRoladas | null>(null);
   const ultimaVelocidad = useRef(0);
@@ -42,6 +44,10 @@ export function useModoBolsa({ activo, ultimoPunto, twdPronostico }: Opciones): 
   useEffect(() => {
     if (encendido && twdPronostico != null) detector.current?.referenciaInicial(twdPronostico);
   }, [encendido, twdPronostico]);
+
+  useEffect(() => {
+    if (encendido && anguloCenida != null) detector.current?.usarAnguloCenida(anguloCenida);
+  }, [encendido, anguloCenida]);
 
   useEffect(() => {
     const d = detector.current;

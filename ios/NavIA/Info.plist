@@ -45,12 +45,16 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>NSCameraUsageDescription</key>
+	<string>NavIA usa la cámara para fotografiar tu barco.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>NavIA usa tu ubicación en segundo plano para registrar el track GPS completo durante la regata.</string>
 	<key>NSLocationAlwaysUsageDescription</key>
 	<string>NavIA usa tu ubicación en segundo plano para registrar el track GPS completo durante la regata.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>NavIA usa tu ubicación para mostrar tu posición en el mapa y registrar el track GPS durante la regata.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>NavIA usa tus fotos para mostrar la imagen de tu barco.</string>
 	<key>NSUserActivityTypes</key>
 	<array>
 		<string>$(PRODUCT_BUNDLE_IDENTIFIER).expo.index_route</string>

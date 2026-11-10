@@ -125,6 +125,9 @@ export default function RootLayout() {
         <Stack.Screen name="bitacora/index" options={{ headerShown: false }} />
         <Stack.Screen name="bitacora/[id]" options={{ headerShown: false }} />
         <Stack.Screen name="configuracion" options={{ headerShown: false }} />
+        <Stack.Screen name="barcos" options={{ headerShown: false }} />
+        <Stack.Screen name="barco/[id]" options={{ headerShown: false }} />
+        <Stack.Screen name="barco/nuevo" options={{ headerShown: false }} />
       </Stack>
     </SafeAreaProvider>
   );

@@ -4,6 +4,7 @@ import { evaluarHeuristicaLocal, type AIResponse } from "../lib/heuristicaIaLoca
 import type { Rendimiento } from "../types";
 import { decir, vozOcupadaConPrioridad } from "@/lib/voz/servicio";
 import { crearPersistenciaDiferida } from "@/lib/persistenciaDiferida";
+import type { PerfilBarco } from "@/features/polar/lib/optimizacion";
 
 type CopilotoEstado = {
   copilotoActivo: boolean;
@@ -22,8 +23,8 @@ export type TelemetriaCopiloto = {
   olasMt?: number | null;
   /** COG en grados; null si el GPS no entrega rumbo válido. */
   cog: number | null;
-  /** true si el barco seleccionado es un ILCA (consejos de trimado de ILCA). */
-  esIlca: boolean;
+  /** Perfil del barco elegido (rizos, viento extremo, spi, tripulación). */
+  perfil: PerfilBarco;
 };
 
 type CopilotoAcciones = {
@@ -53,11 +54,11 @@ export const useCopilotoStore = create<CopilotoEstado & CopilotoAcciones>()(
 
       setModoVoz: (v) => set({ modoVoz: v }),
 
-      procesarTelemetria: ({ rendimiento, tws, twd, olasMt = null, cog, esIlca }) => {
+      procesarTelemetria: ({ rendimiento, tws, twd, olasMt = null, cog, perfil }) => {
         const { copilotoActivo, modoVoz, ultimoMensajeVozAnunciado, ultimoTsAnuncio } = get();
         if (!copilotoActivo) return;
 
-        const consejo = evaluarHeuristicaLocal(rendimiento, tws, twd, olasMt, cog, esIlca);
+        const consejo = evaluarHeuristicaLocal(rendimiento, tws, twd, olasMt, cog, perfil);
         set({ ultimoConsejo: consejo });
 
         // Control de repeticiones y throttle de la voz

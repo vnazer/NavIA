@@ -3,7 +3,7 @@
 
 import { useMemo, useState } from "react";
 import { ScrollView, View, Text, Pressable } from "react-native";
-import { useRouter } from "expo-router";
+import { Link, useRouter } from "expo-router";
 import { ChevronLeft } from "lucide-react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { SPOTS } from "@/features/spots/data/spots";
@@ -138,9 +138,18 @@ export default function PantallaPolar() {
 
         {/* Disclaimer */}
         <Text className="px-4 text-center text-xs text-slate-500 dark:text-slate-400">
-          Polar genérico de referencia. Los valores reales del barco pueden
-          variar según peso de tripulación, estado del casco, velas y mar.
+          {barco.fuentePolar === "estimada"
+            ? "Polar estimada por NavIA a partir de la ficha del barco (±10–20 %). "
+            : barco.fuentePolar === "propia"
+              ? "Polar cargada por ti. "
+              : "Polar de referencia. "}
+          Los valores reales varían según peso de tripulación, estado del casco, velas y mar.
         </Text>
+        <Link href={`/barco/${barco.id}` as never} asChild>
+          <Pressable className="items-center rounded-xl bg-mar-700 p-3">
+            <Text className="text-sm font-semibold text-white">Ver ficha del barco{barco.medios?.modelo3d != null ? " y modelo 3D" : ""}</Text>
+          </Pressable>
+        </Link>
       </ScrollView>
     </SafeAreaView>
   );
