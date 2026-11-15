@@ -18,6 +18,7 @@ import {
   Anchor,
   Settings,
   Sailboat,
+  Ship,
 } from "lucide-react-native";
 
 type Destino = {
@@ -33,6 +34,7 @@ const DESTINOS: Destino[] = [
   { href: "/regata", titulo: "Regata", Icono: Play },
   { href: "/tactica", titulo: "Modo táctico", Icono: Compass },
   { href: "/boyas", titulo: "Boyas", Icono: Anchor },
+  { href: "/barcos", titulo: "Mi barco", Icono: Ship },
   { href: "/polar", titulo: "Polar del barco", Icono: Sailboat },
   { href: "/bitacora", titulo: "Bitácora", Icono: BookOpen },
   { href: "/configuracion", titulo: "Configuración", Icono: Settings },

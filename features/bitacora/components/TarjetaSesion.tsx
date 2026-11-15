@@ -6,7 +6,7 @@ import { es } from "date-fns/locale/es";
 import { MapPin, Sailboat, TrendingUp, Clock } from "lucide-react-native";
 import { SPOTS } from "@/features/spots/data/spots";
 import { useSpotStore } from "@/features/spots/store/useSpotStore";
-import { BARCOS } from "@/features/polar/data/barcos";
+import { useBarcoStore, buscarBarco } from "@/features/polar/store/useBarcoStore";
 import { calcularMetricasSesion, formatearDuracion } from "../lib/analitica";
 import type { Sesion } from "@/features/regata/types";
 
@@ -16,10 +16,11 @@ type Props = {
 
 export function TarjetaSesion({ sesion }: Props) {
   const customSpots = useSpotStore((s) => s.customSpots);
+  useBarcoStore((s) => s.propios); // re-render si cambian los barcos propios
   const spot =
     SPOTS.find((s) => s.id === sesion.spotId) ??
     customSpots.find((s) => s.id === sesion.spotId);
-  const barco = BARCOS.find((b) => b.id === sesion.barcoId);
+  const barco = buscarBarco(sesion.barcoId);
 
   if (!barco) {
     return (

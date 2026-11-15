@@ -19,7 +19,7 @@ import { es } from "date-fns/locale/es";
 import { useRegataStore } from "@/features/regata/store/useRegataStore";
 import { useSpotStore } from "@/features/spots/store/useSpotStore";
 import { SPOTS } from "@/features/spots/data/spots";
-import { BARCOS } from "@/features/polar/data/barcos";
+import { useBarcoStore, buscarBarco } from "@/features/polar/store/useBarcoStore";
 import {
   analizarSesion,
   calcularMetricasSesion,
@@ -53,7 +53,8 @@ export default function PantallaDetalleSesion() {
       customSpots.find((s) => s.id === sesion.spotId) ??
       null)
     : null;
-  const barco = sesion ? BARCOS.find((b) => b.id === sesion.barcoId) : null;
+  useBarcoStore((s) => s.propios); // re-render si cambian los barcos propios
+  const barco = sesion ? buscarBarco(sesion.barcoId) : null;
 
   const puntosAnalizados = useMemo(() => {
     if (!sesion || !barco) return [];
